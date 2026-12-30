@@ -1,60 +1,254 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Budgie — a friendly little budget tracker that shows how much of your monthly income you're keeping." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='54' r='42' fill='%23a855f7'/%3E%3Ccircle cx='38' cy='46' r='6' fill='%231e1033'/%3E%3Ccircle cx='62' cy='46' r='6' fill='%231e1033'/%3E%3Cpath d='M42 58 Q50 52 58 58 Q54 68 50 70 Q46 68 42 58Z' fill='%23fbbf24'/%3E%3C/svg%3E" />
 <title>Budgie</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css" />
+<script src="script.js" defer></script>
 </head>
 <body>
-<div class="page">
-  <h1>Budgie</h1>
-  <p class="tag">See how much of your paycheck you’re actually keeping!</p>
 
-  <div class="cols">
-    <div class="card">
-      <h2>This month</h2>
-      <div class="row">
-        <label for="income">Money coming in ($)</label>
-        <input id="income" type="number" min="0" step="0.01" placeholder="e.g. 2500">
-      </div>
-      <hr>
-      <p class="note">Money going out ($)</p>
-      <div class="row"><label for="food">Food</label><input id="food" type="number" min="0" step="0.01" placeholder="0"></div>
-      <div class="row"><label for="utilities">Utilities</label><input id="utilities" type="number" min="0" step="0.01" placeholder="0"></div>
-      <div class="row"><label for="entertainment">Entertainment</label><input id="entertainment" type="number" min="0" step="0.01" placeholder="0"></div>
-      <div class="row"><label for="transport">Transport</label><input id="transport" type="number" min="0" step="0.01" placeholder="0"></div>
-      <div class="error" id="error"></div>
-      <div class="btns">
-        <button class="btn" id="go" type="button">Calculate</button>
-        <button class="btn plain" id="clear" type="button">Clear</button>
+<!-- Budgie mascot, drawn once and reused -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="budgie-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c084fc"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#6d28d9"/>
+    </linearGradient>
+    <linearGradient id="budgie-belly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f5d0fe"/><stop offset="1" stop-color="#e9d5ff"/>
+    </linearGradient>
+    <symbol id="budgie" viewBox="0 0 120 120">
+      <!-- tail feathers -->
+      <path d="M38 88 Q22 104 16 116 Q30 114 42 102 Z" fill="#7c3aed"/>
+      <path d="M48 94 Q40 110 38 118 Q50 112 56 100 Z" fill="#9333ea"/>
+      <!-- crest -->
+      <path d="M52 20 Q46 6 34 4 Q44 14 46 24 Z" fill="#e879f9"/>
+      <path d="M62 16 Q62 2 52 -2 Q62 8 64 18 Z" fill="#f0abfc" transform="translate(2 4)"/>
+      <path d="M72 20 Q80 8 90 6 Q82 16 78 26 Z" fill="#e879f9"/>
+      <!-- body -->
+      <path d="M60 14 C84 14 96 34 94 58 C92 84 78 102 60 102 C42 102 28 84 26 58 C24 34 36 14 60 14 Z" fill="url(#budgie-body)"/>
+      <!-- belly -->
+      <ellipse cx="60" cy="76" rx="21" ry="24" fill="url(#budgie-belly)" opacity=".95"/>
+      <!-- wings -->
+      <path d="M30 52 Q16 66 24 86 Q36 80 38 62 Q36 52 30 52 Z" fill="#7c3aed"/>
+      <path d="M90 52 Q104 66 96 86 Q84 80 82 62 Q84 52 90 52 Z" fill="#7c3aed"/>
+      <path d="M29 62 Q24 72 27 82" stroke="#a855f7" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M91 62 Q96 72 93 82" stroke="#a855f7" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- cheeks -->
+      <circle cx="40" cy="56" r="8" fill="#ff8fc0" opacity=".9"/>
+      <circle cx="80" cy="56" r="8" fill="#ff8fc0" opacity=".9"/>
+      <!-- eyes -->
+      <circle cx="47" cy="46" r="5.5" fill="#1e1033"/>
+      <circle cx="73" cy="46" r="5.5" fill="#1e1033"/>
+      <circle cx="49" cy="44" r="1.9" fill="#fff"/>
+      <circle cx="75" cy="44" r="1.9" fill="#fff"/>
+      <!-- beak -->
+      <path d="M52 54 Q60 50 68 54 Q64 64 60 66 Q56 64 52 54 Z" fill="#fbbf24"/>
+      <path d="M54 58 Q60 61 66 58" stroke="#d97706" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <!-- feet -->
+      <path d="M48 102 v6 M42 110 h12" stroke="#f59e0b" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M72 102 v6 M66 110 h12" stroke="#f59e0b" stroke-width="3.4" stroke-linecap="round"/>
+      <!-- sparkle -->
+      <path d="M100 26 l2.2 5.8 5.8 2.2 -5.8 2.2 -2.2 5.8 -2.2 -5.8 -5.8 -2.2 5.8 -2.2 Z" fill="#fde68a"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="aurora" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="topnav">
+    <div class="brand">
+      <svg class="mascot" role="img" aria-label="Budgie, a cute purple bird"><use href="#budgie"/></svg>
+      <div class="brand-text">
+        <div class="wordmark">Budgie</div>
+        <div class="tagline">your friendly budget tracker</div>
       </div>
     </div>
-
-    <div class="card">
-      <h2>Results</h2>
-      <p class="empty" id="placeholder">Fill in the form and calculate!</p>
-      <div id="report">
-        <p class="big" id="rNet"></p>
-        <p class="note">left over this month</p>
-
-        <div class="line"><span>Income</span><b id="rIncome"></b></div>
-        <div class="line"><span>Expenses</span><b id="rExp"></b></div>
-        <div class="line"><span>Savings rate</span><b id="rRate"></b></div>
-
-        <div class="msg" id="msg"></div>
-
-        <p class="note">Where it went</p>
-        <div id="cats"></div>
-        <br>
-        <button class="btn plain" id="csv" type="button">Download CSV</button>
+    <nav class="tabs" aria-label="Budgie sections">
+      <button type="button" data-tab="dashboard" aria-current="page">Dashboard</button>
+      <button type="button" data-tab="budget">Budget</button>
+      <button type="button" data-tab="goals">Goals</button>
+    </nav>
+    <div class="menu-wrap">
+      <button type="button" class="dots-btn" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="More options">•••</button>
+      <div class="menu" id="menu" role="menu" hidden>
+        <button type="button" role="menuitem" id="editNameBtn"><span class="menu-ico" aria-hidden="true">✎</span>Edit your name</button>
+        <button type="button" role="menuitem" id="exportBtn"><span class="menu-ico" aria-hidden="true">↓</span>Export CSV</button>
+        <button type="button" role="menuitem" id="glowBtn" aria-pressed="false"><span class="menu-ico" aria-hidden="true">✦</span>Toggle glow</button>
+        <button type="button" role="menuitem" id="clearBtn"><span class="menu-ico" aria-hidden="true">↺</span>Clear data</button>
       </div>
     </div>
-  </div>
+  </header>
 
-  <footer>Made as a personal project. Your numbers stay in your broswer!</footer>
+  <main>
+    <!-- ================= DASHBOARD ================= -->
+    <section class="panel" id="panel-dashboard" aria-labelledby="dashHeading">
+      <div class="greet-row">
+        <div>
+          <p class="eyebrow">This month</p>
+          <h1 id="dashHeading">Hey <span id="greetName">friend</span>, here&rsquo;s <span class="grad">your month.</span>
+            <button type="button" class="edit-name-btn" id="editNameBtn2" aria-label="Edit your name" title="Edit your name">✎</button></h1>
+          <form class="name-form glass" id="nameForm" hidden>
+            <label for="nameInput">What should Budgie call you?</label>
+            <div class="name-row">
+              <input id="nameInput" type="text" maxlength="30" autocomplete="given-name" placeholder="Your name" />
+              <button type="submit" class="btn">Save</button>
+              <button type="button" class="btn ghost" id="nameCancel">Cancel</button>
+            </div>
+          </form>
+        </div>
+        <span class="sample-pill" id="samplePill">Sample numbers — make them yours in Budget</span>
+      </div>
+
+      <div class="hero-grid">
+        <article class="hero" aria-label="Money left this month">
+          <div class="hero-top">
+            <p class="eyebrow">Left this month</p>
+            <svg class="mascot" role="img" aria-label="Budgie mascot"><use href="#budgie"/></svg>
+          </div>
+          <p class="dotted hero-amount" id="heroLeft">$1,750</p>
+          <p class="hero-sub" id="heroSub">still in your pocket after everything</p>
+          <div class="chips">
+            <div class="chip"><p class="eyebrow">Income</p><p class="chip-val" id="chipIncome">$3,200</p></div>
+            <div class="chip"><p class="eyebrow">Spent</p><p class="chip-val" id="chipSpent">$1,450</p></div>
+            <div class="chip"><p class="eyebrow">Savings rate</p><p class="chip-val" id="chipRate">55%</p></div>
+          </div>
+        </article>
+
+        <div class="side-col">
+          <article class="glass ring-card" aria-label="Where your income goes">
+            <p class="eyebrow">Where it goes</p>
+            <div class="ring-flex">
+              <div class="ring-wrap">
+                <svg id="ring" viewBox="0 0 220 220" role="img" aria-label="Dotted ring chart of spending by category"></svg>
+                <div class="ring-center">
+                  <span class="dotted dotted-pink" id="ringRate">55%</span>
+                  <span class="eyebrow">saved</span>
+                </div>
+              </div>
+              <ul class="legend" id="legend"></ul>
+            </div>
+          </article>
+
+          <article class="glass insight" aria-label="A note from Budgie">
+            <div class="who">
+              <svg class="mascot" aria-hidden="true"><use href="#budgie"/></svg>
+              <p class="eyebrow">Budgie says</p>
+            </div>
+            <p id="insightText"></p>
+          </article>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Your categories</h2>
+        <p>Each card shows its share of your income.</p>
+        <button type="button" class="btn ghost small" data-add-cat>+ Add category</button>
+      </div>
+      <div class="bento" id="bento"></div>
+      <div class="glass empty-state" id="emptyCats" hidden>
+        <svg class="mascot" aria-hidden="true"><use href="#budgie"/></svg>
+        <h3>No categories yet</h3>
+        <p>Add your first one — rent, groceries, fun money, whatever you actually spend on.</p>
+        <button type="button" class="btn" data-add-cat>Add a category</button>
+      </div>
+    </section>
+
+    <!-- ================= BUDGET ================= -->
+    <section class="panel" id="panel-budget" aria-labelledby="budgetHeading" hidden>
+      <div class="greet-row">
+        <div>
+          <p class="eyebrow">Budget</p>
+          <h1 id="budgetHeading">Tweak the numbers, <span class="grad">watch it glow.</span></h1>
+          <p class="lede">Type in what you actually make and spend — the dashboard, the ring, and every category card update live.</p>
+        </div>
+        <span class="sample-pill">Rename, recolor, add or remove categories</span>
+      </div>
+
+      <form class="glass budget-card" id="budgetForm" autocomplete="off">
+        <div class="field-grid">
+          <div class="field wide">
+            <label for="in-income"><span class="dot" style="color:#f0abfc;background:#f0abfc"></span>Monthly income<span class="hint">after tax</span></label>
+            <div class="money-input"><span aria-hidden="true">$</span><input id="in-income" aria-label="Monthly income in dollars" type="number" inputmode="decimal" min="0" step="any" value="3200"></div>
+          </div>
+          <div id="catFields" class="cat-fields"></div>
+          <div class="field wide">
+            <button type="button" class="btn ghost add-cat-btn" data-add-cat>+ Add a category</button>
+            <p class="budget-note">Every category is yours to rename, recolor, or remove. Changes save automatically on this device.</p>
+          </div>
+        </div>
+
+        <div class="summary" aria-label="Budget summary">
+          <div class="stat"><p class="eyebrow">Income</p><p class="val" id="sumIncome">$3,200</p></div>
+          <div class="stat"><p class="eyebrow">Spent</p><p class="val" id="sumSpent">$1,450</p></div>
+          <div class="stat highlight"><p class="eyebrow">Left</p><p class="val" id="sumLeft">$1,750</p></div>
+          <div class="stat"><p class="eyebrow">Savings rate</p><p class="val" id="sumRate">55%</p></div>
+        </div>
+        <p class="budget-note" id="budgetNote"></p>
+      </form>
+    </section>
+
+    <!-- ================= GOALS ================= -->
+    <section class="panel" id="panel-goals" aria-labelledby="goalsHeading" hidden>
+      <div class="greet-row">
+        <div>
+          <p class="eyebrow">Goals</p>
+          <h1 id="goalsHeading">Saving up for <span class="grad">something good.</span></h1>
+        </div>
+        <span class="sample-pill">Tap to add to your goal</span>
+      </div>
+
+      <div class="goals-grid">
+        <article class="goal-card" aria-label="Trip fund goal">
+          <p class="eyebrow" style="color:rgba(255,255,255,.8)">Trip fund</p>
+          <p class="dotted goal-amount" id="goalSaved">$640</p>
+          <p class="goal-sub">saved so far of <strong id="goalTarget">$1,500</strong> — <span class="goal-pct" id="goalPct">43% there</span></p>
+          <div class="goal-dots" id="goalDots" role="img" aria-label="Goal progress dots"></div>
+          <div class="goal-actions">
+            <button type="button" class="btn" data-add="25">Add $25</button>
+            <button type="button" class="btn ghost" data-add="100">Add $100</button>
+          </div>
+        </article>
+
+        <article class="glass cheer" aria-label="Encouragement from Budgie">
+          <svg class="mascot" role="img" aria-label="Budgie mascot cheering you on"><use href="#budgie"/></svg>
+          <div>
+            <h2 id="cheerTitle">You&rsquo;re almost halfway!</h2>
+            <p id="cheerText">Every little bit counts. I&rsquo;m so proud of how consistent you&rsquo;ve been with this — keep going, we got this!</p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span class="f-brand"><svg class="mascot" aria-hidden="true"><use href="#budgie"/></svg>Budgie</span>
+    <span>A little budgeting site, made with love.</span>
+  </footer>
 </div>
 
-<script src="script.js"></script>
+<nav class="bottomnav" aria-label="Budgie sections">
+  <button type="button" data-tab="dashboard" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>
+    Dashboard
+  </button>
+  <button type="button" data-tab="budget">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+    Budget
+  </button>
+  <button type="button" data-tab="goals">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+    Goals
+  </button>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 </body>
 </html>
