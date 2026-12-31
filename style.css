@@ -426,3 +426,26 @@
   .delete-cat{width:100%}
   .section-head .btn{margin-left:0}
 }
+
+/* customizable goal: custom add + edit fields */
+.goal-remaining{margin-top:6px;font-weight:700}
+.goal-add-form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:24px}
+.goal-add-form .field{flex:1 1 180px}
+.goal-add-form label,.goal-edit-form label{color:rgba(255,255,255,.92)}
+.goal-add-form .btn{min-height:60px}
+.goal-card .money-input input{background:rgba(16,6,36,.45);border-color:rgba(255,255,255,.4);color:#fff}
+.goal-card .money-input span{color:rgba(255,255,255,.75)}
+.goal-card .money-input input::placeholder{color:rgba(255,255,255,.55)}
+.goal-card .money-input input:focus{border-color:#fff;background:rgba(16,6,36,.6);box-shadow:0 0 0 4px rgba(255,255,255,.3)}
+.goal-edit-form{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.3)}
+.goal-edit-title{grid-column:1 / -1;margin:0;font-weight:800;letter-spacing:.02em}
+.goal-edit-form .field:first-of-type{grid-column:1 / -1}
+.goal-edit-form input[type="text"]{width:100%;min-height:60px;border-radius:20px;border:1px solid rgba(255,255,255,.4);
+  background:rgba(16,6,36,.45);color:#fff;padding:14px 20px;font:inherit;font-size:1.1rem;font-weight:700}
+.goal-edit-form input[type="text"]::placeholder{color:rgba(255,255,255,.55)}
+.goal-edit-form input[type="text"]:focus{outline:none;border-color:#fff;background:rgba(16,6,36,.6);box-shadow:0 0 0 4px rgba(255,255,255,.3)}
+#goalNameLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+@media (max-width:700px){
+  .goal-edit-form{grid-template-columns:1fr}
+  .goal-add-form .btn{flex:1}
+}
