@@ -1,4 +1,4 @@
-/* Budgie — a friendly little budget tracker.
+/* Budgie, a friendly little budget tracker.
    Everything (your name, income, categories, goal) saves in your browser
    with localStorage. No account, no server, just your numbers on your device. */
 (function () {
@@ -22,7 +22,8 @@
   var MAX_CATEGORIES = 24;
   var MAX_NAME = 30;
   var MAX_CAT_NAME = 40;
-  var GOAL_TARGET = 1500;
+  var MAX_GOAL = 10000000;
+  var MAX_GOAL_NAME = 40;
   var STORAGE_KEY = "budgie-v2";
   var OLD_KEY = "budget"; /* pre-redesign save format */
 
@@ -42,7 +43,7 @@
       name: "",
       income: 3200,
       categories: defaultCategories(),
-      goalSaved: 640,
+      goal: { name: "Trip fund", target: 1500, saved: 640 },
       glowDim: false,
       touched: false /* becomes true once the sample numbers are edited */
     };
@@ -72,11 +73,20 @@
         });
       });
     }
+    /* Goal: new shape is {name, target, saved}. Older saves only had a
+       flat goalSaved number with a fixed $1,500 target, so migrate that. */
+    var g = raw.goal && typeof raw.goal === "object" ? raw.goal : {};
+    var goalTarget = Math.min(MAX_GOAL, cleanAmount(g.target));
     return {
       name: cleanName(raw.name, MAX_NAME),
       income: cleanAmount(raw.income),
       categories: cats,
-      goalSaved: Math.min(GOAL_TARGET, cleanAmount(raw.goalSaved)),
+      goal: {
+        name: cleanName(g.name, MAX_GOAL_NAME) || "Trip fund",
+        target: goalTarget > 0 ? goalTarget : 1500,
+        saved: Math.min(MAX_GOAL, cleanAmount(
+          g.saved !== undefined ? g.saved : raw.goalSaved))
+      },
       glowDim: raw.glowDim === true,
       touched: raw.touched === true
     };
@@ -98,7 +108,7 @@
           Entertainment: old.entertainment, Transport: old.transport
         };
         migrated.categories.forEach(function (c) { c.amount = cleanAmount(oldAmounts[c.name]); });
-        migrated.goalSaved = 0;
+        migrated.goal.saved = 0;
         migrated.touched = true;
         return migrated;
       }
@@ -168,7 +178,7 @@
     touch();
     renderName();
     $("nameForm").hidden = true;
-    toast(state.name ? "Hey " + state.name + "! Budgie will remember that." : "No name, no problem — hey friend!");
+    toast(state.name ? "Hey " + state.name + "! Budgie will remember that." : "No name, no problem. Hey friend!");
   });
 
   /* ---------- dashboard category cards + legend ---------- */
@@ -283,11 +293,11 @@
     document.querySelector(".hero").classList.toggle("over", t.left < 0);
     $("heroSub").textContent = t.left >= 0
       ? "still in your pocket after everything"
-      : "over budget this month — let's fix that together";
+      : "over budget this month. Let's fix that together";
     $("chipIncome").textContent = fmt(state.income);
     $("chipSpent").textContent = fmt(t.spent);
-    $("chipRate").textContent = hasIncome ? pctText(rate) : "—";
-    $("ringRate").textContent = hasIncome ? pctText(Math.max(rate, 0)) : "—";
+    $("chipRate").textContent = hasIncome ? pctText(rate) : "n/a";
+    $("ringRate").textContent = hasIncome ? pctText(Math.max(rate, 0)) : "n/a";
 
     renderCards();
     paintRing();
@@ -300,12 +310,12 @@
       insight = "No categories yet! Add the stuff you actually spend on and I'll keep an eye on it for you.";
     } else if (t.left < 0) {
       var biggest = state.categories.slice().sort(function (a, b) { return b.amount - a.amount; })[0];
-      insight = "Okay so we're " + fmt(Math.abs(t.left)) + " over right now — no stress, it happens! " +
+      insight = "Okay so we're " + fmt(Math.abs(t.left)) + " over right now. No stress, it happens! " +
         biggest.name + " is the biggest one at " + fmt(biggest.amount) + ". Want to trim a little there together?";
     } else if (rate >= 40) {
-      insight = "You're keeping " + pctText(rate) + " of your income this month — that's actually really good! Keep going, we got this!";
+      insight = "You're keeping " + pctText(rate) + " of your income this month. That's actually really good! Keep going, we got this!";
     } else if (rate >= 20) {
-      insight = "Saving " + pctText(rate) + " of your income is a solid, healthy pace. I'm proud of you — steady wins!";
+      insight = "Saving " + pctText(rate) + " of your income is a solid, healthy pace. I'm proud of you. Steady wins!";
     } else if (rate > 0) {
       insight = "You've still got " + fmt(t.left) + " left, and that counts! Even a tiny bit saved every month adds up so fast.";
     } else {
@@ -316,9 +326,9 @@
     $("sumIncome").textContent = fmt(state.income);
     $("sumSpent").textContent = fmt(t.spent);
     $("sumLeft").textContent = fmt(t.left);
-    $("sumRate").textContent = hasIncome ? pctText(rate) : "—";
+    $("sumRate").textContent = hasIncome ? pctText(rate) : "n/a";
     $("budgetNote").textContent = t.left >= 0
-      ? "That leaves you " + fmt(t.left) + " for savings, goals, or a little treat — you earned it."
+      ? "That leaves you " + fmt(t.left) + " for savings, goals, or a little treat. You earned it."
       : "That's " + fmt(Math.abs(t.left)) + " more than you brought in. Try nudging a category down and watch the dashboard cheer up.";
   }
 
@@ -370,7 +380,7 @@
         b.addEventListener("click", function () {
           cat.color = key;
           touch(); render(); renderEditor();
-          toast(cat.name + " is " + PALETTE[key].label.toLowerCase() + " now — cute!");
+          toast(cat.name + " is " + PALETTE[key].label.toLowerCase() + " now. Cute!");
         });
         swatches.appendChild(b);
       });
@@ -435,7 +445,7 @@
     showTab("budget");
     var input = $("cat-name-" + cat.id);
     if (input) { input.focus(); input.select(); }
-    toast("New category added — name it something fun!");
+    toast("New category added. Name it something fun!");
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-add-cat]"), function (btn) {
     btn.addEventListener("click", addCategory);
@@ -450,7 +460,7 @@
   });
   $("budgetForm").addEventListener("submit", function (e) { e.preventDefault(); });
 
-  /* ---------- goal ---------- */
+  /* ---------- goal (fully customizable) ---------- */
   var GOAL_DOTS = 28, goalDotEls = [];
   (function buildGoalDots() {
     var wrap = $("goalDots");
@@ -459,34 +469,86 @@
       wrap.appendChild(d); goalDotEls.push(d);
     }
   })();
+
+  function cleanGoalAmount(v) {
+    return Math.min(MAX_GOAL, cleanAmount(v));
+  }
+  function syncGoalInputs() {
+    $("goalNameInput").value = state.goal.name;
+    $("goalTargetInput").value = state.goal.target || "";
+    $("goalSavedInput").value = state.goal.saved || "";
+  }
   function renderGoal() {
-    var p = Math.min(100, pct(state.goalSaved, GOAL_TARGET));
-    $("goalSaved").textContent = fmt(state.goalSaved);
-    $("goalTarget").textContent = fmt(GOAL_TARGET);
-    $("goalPct").textContent = p >= 100 ? "goal reached!" : pctText(p) + " there";
-    $("goalDots").setAttribute("aria-label", "Trip fund is " + pctText(p) + " funded");
-    var on = Math.round((p / 100) * GOAL_DOTS);
+    var goal = state.goal;
+    var p = pct(goal.saved, goal.target);
+    var remaining = Math.max(goal.target - goal.saved, 0);
+    $("goalCard").setAttribute("aria-label", goal.name + " goal");
+    $("goalNameLabel").textContent = goal.name;
+    $("goalNameLabel").title = goal.name;
+    $("goalSaved").textContent = fmt(goal.saved);
+    $("goalTarget").textContent = fmt(goal.target);
+    $("goalPct").textContent = p >= 100
+      ? pctText(p) + " there, goal reached!"
+      : pctText(p) + " there";
+    $("goalRemaining").textContent = remaining > 0
+      ? fmt(remaining) + " to go. You got this!"
+      : "Fully funded. Time to celebrate!";
+    $("goalDots").setAttribute("aria-label",
+      goal.name + " is " + pctText(p) + " funded");
+    var on = Math.round((Math.min(p, 100) / 100) * GOAL_DOTS);
     goalDotEls.forEach(function (d, i) { d.classList.toggle("on", i < on); });
     var title, text;
-    if (p >= 100) { title = "You did it!!"; text = "Trip fund fully saved — I knew you could do it! Time to start planning where we're going!"; }
-    else if (p >= 75) { title = "So close now!"; text = "You're in the home stretch and it looks so good on you. A few more little adds and this trip is real!"; }
-    else if (p >= 40) { title = "You're almost halfway!"; text = "Every little bit counts. I'm so proud of how consistent you've been with this — keep going, we got this!"; }
-    else if (p > 0) { title = "Off to a great start!"; text = "Starting is honestly the hardest part and you already did it. Small adds, big trip energy!"; }
-    else { title = "Let's get this trip started!"; text = "Even $25 gets the ball rolling. Future you is going to be so happy you started today!"; }
+    if (p >= 100) { title = "You did it!!"; text = goal.name + " is fully saved. I knew you could do it! Time to enjoy what you saved for!"; }
+    else if (p >= 75) { title = "So close now!"; text = "You are in the home stretch and it looks so good on you. A few more little adds and this goal is real!"; }
+    else if (p >= 40) { title = "You are almost halfway!"; text = "Every little bit counts. I am so proud of how consistent you have been with this. Keep going, we got this!"; }
+    else if (p > 0) { title = "Off to a great start!"; text = "Starting is honestly the hardest part and you already did it. Small adds, big goal energy!"; }
+    else { title = "Let us get this goal started!"; text = "Even a small amount gets the ball rolling. Future you is going to be so happy you started today!"; }
     $("cheerTitle").textContent = title;
     $("cheerText").textContent = text;
   }
+  function addToGoal(add) {
+    add = cleanGoalAmount(add);
+    if (!(add > 0)) { toast("Type an amount first, then tap Add!"); return false; }
+    var wasFunded = state.goal.saved >= state.goal.target;
+    state.goal.saved = cleanGoalAmount(state.goal.saved + add);
+    touch(); renderGoal(); syncGoalInputs();
+    toast(!wasFunded && state.goal.saved >= state.goal.target
+      ? state.goal.name + " complete!! Time to celebrate!"
+      : "Added " + fmt(add) + ". " + state.goal.name + " is at " + fmt(state.goal.saved) + "!");
+    return true;
+  }
   Array.prototype.forEach.call(document.querySelectorAll("[data-add]"), function (btn) {
     btn.addEventListener("click", function () {
-      var add = parseFloat(btn.getAttribute("data-add")) || 0;
-      if (state.goalSaved >= GOAL_TARGET) { toast("Trip fund is already full — amazing work!"); return; }
-      state.goalSaved = Math.min(GOAL_TARGET, state.goalSaved + add);
-      touch(); renderGoal();
-      toast(state.goalSaved >= GOAL_TARGET
-        ? "Trip fund complete!! Time to pack a bag!"
-        : "Added " + fmt(add) + " — trip fund is at " + fmt(state.goalSaved) + "!");
+      addToGoal(parseFloat(btn.getAttribute("data-add")) || 0);
     });
   });
+  $("goalAddForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (addToGoal($("goalAddInput").value)) $("goalAddInput").value = "";
+    else $("goalAddInput").focus();
+  });
+  $("goalEditForm").addEventListener("submit", function (e) { e.preventDefault(); });
+  $("goalNameInput").addEventListener("input", function () {
+    state.goal.name = $("goalNameInput").value.slice(0, MAX_GOAL_NAME);
+    touch(); renderGoal();
+  });
+  $("goalNameInput").addEventListener("blur", function () {
+    state.goal.name = cleanName(state.goal.name, MAX_GOAL_NAME) || "My goal";
+    touch(); renderGoal(); syncGoalInputs();
+  });
+  $("goalTargetInput").addEventListener("input", function () {
+    var v = cleanGoalAmount($("goalTargetInput").value);
+    if (v > 0) { state.goal.target = v; touch(); renderGoal(); }
+  });
+  $("goalTargetInput").addEventListener("blur", function () {
+    /* Empty or zero target falls back to the last good value. */
+    syncGoalInputs(); renderGoal();
+  });
+  $("goalSavedInput").addEventListener("input", function () {
+    state.goal.saved = cleanGoalAmount($("goalSavedInput").value);
+    touch(); renderGoal();
+  });
+  $("goalSavedInput").addEventListener("blur", function () { syncGoalInputs(); });
 
   /* ---------- tabs ---------- */
   var tabButtons = Array.prototype.slice.call(document.querySelectorAll("[data-tab]"));
@@ -531,13 +593,17 @@
     setMenu(false);
     var t = totals();
     var rows = [["Budgie budget export"], ["Category", "Amount", "Percent of income"],
-      ["Income", state.income, state.income > 0 ? "100%" : "—"]];
+      ["Income", state.income, state.income > 0 ? "100%" : "n/a"]];
     state.categories.forEach(function (c) {
-      rows.push([c.name, c.amount, state.income > 0 ? pctText(pct(c.amount, state.income)) : "—"]);
+      rows.push([c.name, c.amount, state.income > 0 ? pctText(pct(c.amount, state.income)) : "n/a"]);
     });
-    rows.push(["Total spent", t.spent, state.income > 0 ? pctText(pct(t.spent, state.income)) : "—"]);
-    rows.push(["Left this month", t.left, state.income > 0 ? pctText(pct(t.left, state.income)) : "—"]);
-    rows.push(["Trip fund saved", state.goalSaved, pctText(pct(state.goalSaved, GOAL_TARGET)) + " of " + GOAL_TARGET]);
+    rows.push(["Total spent", t.spent, state.income > 0 ? pctText(pct(t.spent, state.income)) : "n/a"]);
+    rows.push(["Left this month", t.left, state.income > 0 ? pctText(pct(t.left, state.income)) : "n/a"]);
+    rows.push([state.goal.name + " saved", state.goal.saved,
+      pctText(pct(state.goal.saved, state.goal.target)) + " of " + state.goal.target]);
+    rows.push([state.goal.name + " target", state.goal.target, ""]);
+    rows.push([state.goal.name + " remaining",
+      Math.max(state.goal.target - state.goal.saved, 0), ""]);
     var csv = rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n");
     var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     var url = URL.createObjectURL(blob);
@@ -545,7 +611,7 @@
     a.href = url; a.download = "budgie-budget.csv";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    toast("Your budget CSV is downloading — nice and tidy!");
+    toast("Your budget CSV is downloading. Nice and tidy!");
   });
 
   function applyGlow() {
@@ -555,7 +621,7 @@
   $("glowBtn").addEventListener("click", function () {
     state.glowDim = !state.glowDim;
     save(); applyGlow(); setMenu(false);
-    toast(state.glowDim ? "Glow dimmed — cozy mode." : "Glow is back in full sparkle!");
+    toast(state.glowDim ? "Glow dimmed. Cozy mode." : "Glow is back in full sparkle!");
   });
 
   $("clearBtn").addEventListener("click", function () {
@@ -565,8 +631,8 @@
     try { localStorage.removeItem(OLD_KEY); } catch (e) {}
     save();
     incomeInput.value = state.income;
-    applyGlow(); render(); renderEditor(); renderGoal();
-    toast("All cleared — fresh start, fresh glow!");
+    applyGlow(); render(); renderEditor(); renderGoal(); syncGoalInputs();
+    toast("All cleared. Fresh start, fresh glow!");
   });
 
   /* ---------- go ---------- */
@@ -574,4 +640,5 @@
   render();
   renderEditor();
   renderGoal();
+  syncGoalInputs();
 })();

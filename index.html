@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="description" content="Budgie — a friendly little budget tracker that shows how much of your monthly income you're keeping." />
+<meta name="description" content="Budgie, a friendly little budget tracker that shows how much of your monthly income you're keeping." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='54' r='42' fill='%23a855f7'/%3E%3Ccircle cx='38' cy='46' r='6' fill='%231e1033'/%3E%3Ccircle cx='62' cy='46' r='6' fill='%231e1033'/%3E%3Cpath d='M42 58 Q50 52 58 58 Q54 68 50 70 Q46 68 42 58Z' fill='%23fbbf24'/%3E%3C/svg%3E" />
 <title>Budgie</title>
 <link rel="stylesheet" href="style.css" />
@@ -103,7 +103,7 @@
             </div>
           </form>
         </div>
-        <span class="sample-pill" id="samplePill">Sample numbers — make them yours in Budget</span>
+        <span class="sample-pill" id="samplePill">Sample numbers! Make them yours in Budget</span>
       </div>
 
       <div class="hero-grid">
@@ -155,7 +155,7 @@
       <div class="glass empty-state" id="emptyCats" hidden>
         <svg class="mascot" aria-hidden="true"><use href="#budgie"/></svg>
         <h3>No categories yet</h3>
-        <p>Add your first one — rent, groceries, fun money, whatever you actually spend on.</p>
+        <p>Add your first one. Rent, groceries, fun money, whatever you actually spend on.</p>
         <button type="button" class="btn" data-add-cat>Add a category</button>
       </div>
     </section>
@@ -166,7 +166,7 @@
         <div>
           <p class="eyebrow">Budget</p>
           <h1 id="budgetHeading">Tweak the numbers, <span class="grad">watch it glow.</span></h1>
-          <p class="lede">Type in what you actually make and spend — the dashboard, the ring, and every category card update live.</p>
+          <p class="lede">Type in what you actually make and spend. The dashboard, the ring, and every category card update live.</p>
         </div>
         <span class="sample-pill">Rename, recolor, add or remove categories</span>
       </div>
@@ -201,26 +201,58 @@
           <p class="eyebrow">Goals</p>
           <h1 id="goalsHeading">Saving up for <span class="grad">something good.</span></h1>
         </div>
-        <span class="sample-pill">Tap to add to your goal</span>
+        <span class="sample-pill">Make it yours below</span>
       </div>
 
       <div class="goals-grid">
-        <article class="goal-card" aria-label="Trip fund goal">
-          <p class="eyebrow" style="color:rgba(255,255,255,.8)">Trip fund</p>
+        <article class="goal-card" id="goalCard" aria-label="Savings goal">
+          <p class="eyebrow" id="goalNameLabel" style="color:rgba(255,255,255,.8)">Trip fund</p>
           <p class="dotted goal-amount" id="goalSaved">$640</p>
-          <p class="goal-sub">saved so far of <strong id="goalTarget">$1,500</strong> — <span class="goal-pct" id="goalPct">43% there</span></p>
+          <p class="goal-sub">saved so far of <strong id="goalTarget">$1,500</strong>, <span class="goal-pct" id="goalPct">43% there</span></p>
+          <p class="goal-sub goal-remaining" id="goalRemaining">$860 to go</p>
           <div class="goal-dots" id="goalDots" role="img" aria-label="Goal progress dots"></div>
+          <form class="goal-add-form" id="goalAddForm">
+            <div class="field">
+              <label for="goalAddInput">Add any amount</label>
+              <div class="money-input">
+                <span aria-hidden="true">$</span>
+                <input id="goalAddInput" type="number" inputmode="decimal" min="0" step="any" placeholder="46" aria-label="Amount to add to your goal in dollars" />
+              </div>
+            </div>
+            <button type="submit" class="btn">Add</button>
+          </form>
           <div class="goal-actions">
-            <button type="button" class="btn" data-add="25">Add $25</button>
+            <button type="button" class="btn ghost" data-add="25">Add $25</button>
             <button type="button" class="btn ghost" data-add="100">Add $100</button>
           </div>
+          <form class="goal-edit-form" id="goalEditForm">
+            <p class="goal-edit-title">Customize your goal</p>
+            <div class="field">
+              <label for="goalNameInput">Goal name</label>
+              <input id="goalNameInput" type="text" maxlength="40" placeholder="Trip fund" />
+            </div>
+            <div class="field">
+              <label for="goalTargetInput">Goal target</label>
+              <div class="money-input">
+                <span aria-hidden="true">$</span>
+                <input id="goalTargetInput" type="number" inputmode="decimal" min="0" step="any" placeholder="5000" aria-label="Goal target amount in dollars" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="goalSavedInput">Saved so far</label>
+              <div class="money-input">
+                <span aria-hidden="true">$</span>
+                <input id="goalSavedInput" type="number" inputmode="decimal" min="0" step="any" placeholder="640" aria-label="Amount saved so far in dollars" />
+              </div>
+            </div>
+          </form>
         </article>
 
         <article class="glass cheer" aria-label="Encouragement from Budgie">
           <svg class="mascot" role="img" aria-label="Budgie mascot cheering you on"><use href="#budgie"/></svg>
           <div>
             <h2 id="cheerTitle">You&rsquo;re almost halfway!</h2>
-            <p id="cheerText">Every little bit counts. I&rsquo;m so proud of how consistent you&rsquo;ve been with this — keep going, we got this!</p>
+            <p id="cheerText">Every little bit counts. I&rsquo;m so proud of how consistent you&rsquo;ve been with this. Keep going, we got this!</p>
           </div>
         </article>
       </div>
